@@ -2,477 +2,726 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Personal Ledger</title>
-    
-    <!-- PWA Installation Tags -->
-    <meta name="theme-color" content="#217346">
+    <meta name="theme-color" content="#10b981">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json">
-
+    <link rel="manifest" href="./manifest.json">
     <style>
-        body { font-family: Arial, sans-serif; margin: 16px; font-size: 14px; background-color: #f4f6f8; color: #333; }
-        h3 { margin-bottom: 12px; margin-top: 25px; color: #217346; border-bottom: 2px solid #217346; padding-bottom: 5px; display: inline-block; }
-        h3:first-child { margin-top: 0; }
-        
-        /* Tables */
-        .table-container { overflow-x: auto; margin-bottom: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        table { width: 100%; min-width: 650px; border-collapse: collapse; }
-        th, td { border-bottom: 1px solid #eee; padding: 10px; text-align: left; }
-        th { background-color: #f9fafb; font-weight: bold; color: #555; font-size: 13px; text-transform: uppercase; }
-        
-        /* Compact Two-Line Form Inputs */
-        .entry-form { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: grid; grid-template-columns: 140px 1fr 140px; gap: 10px; margin-bottom: 25px; }
-        .form-row-bottom { display: grid; grid-template-columns: 1fr 1fr 120px; gap: 10px; grid-column: span 3; align-items: end; }
-        
-        .input-group { display: flex; flex-direction: column; gap: 4px; }
-        .input-group label { font-size: 11px; font-weight: bold; color: #777; }
-        input, select { width: 100%; box-sizing: border-box; border: 1px solid #ccc; padding: 6px; font-size: 13px; border-radius: 4px; }
-        input:focus, select:focus { border: 1px solid #217346; outline: none; box-shadow: 0 0 3px rgba(33,115,70,0.3); }
-        
-        .amt { text-align: right; }
-        
-        /* Buttons */
-        button { cursor: pointer; padding: 6px 10px; border-radius: 4px; font-size: 13px; font-weight: bold; border: none; transition: 0.2s; }
-        .btn-add { background: #217346; color: white; width: 100%; padding: 8px; }
-        .btn-add:hover { background: #1a5c38; }
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --tg: #229ED9;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 14px;
+        }
 
-        .btn-export { background: #008CBA; color: white; padding: 8px 15px; margin-bottom: 15px; display: inline-block; text-decoration: none; border-radius: 4px; font-weight: bold; }
-        .btn-export:hover { background: #007399; }
-        
-        .action-btns { display: flex; gap: 4px; justify-content: flex-end; }
-        .btn-del { color: #d32f2f; background: #ffebee; padding: 4px 8px; font-size: 12px; }
-        .btn-edit { color: #1976d2; background: #e3f2fd; padding: 4px 8px; font-size: 12px; }
-        .btn-details { color: #007bff; background: #f0f7ff; padding: 4px 8px; font-size: 12px; border: 1px solid #bfe3ff; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 14px 14px 40px;
+            font-size: 14px;
+            background: var(--bg);
+            color: var(--text);
+            max-width: 780px;
+            margin-inline: auto;
+        }
 
-        /* Month-wise Summary Accordion */
-        .month-card { border: none; margin-bottom: 15px; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow: hidden; }
-        .month-header { display: flex; justify-content: space-between; align-items: center; padding: 15px; cursor: pointer; background-color: #fff; -webkit-tap-highlight-color: transparent; }
-        .month-header:hover { background-color: #f9fafb; }
-        .month-title { font-weight: bold; flex: 1; color: #333; font-size: 15px; }
-        .month-totals { font-size: 13px; text-align: right; margin-right: 15px; }
-        .debit-text { color: #d32f2f; margin-right: 10px; font-weight: bold; }
-        .credit-text { color: #217346; font-weight: bold; }
-        .details-btn { color: #007bff; font-size: 13px; font-weight: bold; display: flex; align-items: center; background: #f0f7ff; padding: 4px 8px; border-radius: 4px; border: 1px solid #bfe3ff; }
-        .arrow { margin-left: 5px; font-size: 10px; transition: transform 0.3s; }
-        .arrow.down { transform: rotate(180deg); }
-        .month-details { display: none; padding: 0; border-top: 1px solid #eee; background-color: #fafafa; }
-        .month-details.active { display: block; }
-        
-        .txn-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px dashed #ddd; font-size: 13px; gap: 10px; }
-        .txn-item:last-child { border-bottom: none; }
-        .txn-main { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
-        .txn-date-acc { font-size: 11px; color: #777; font-weight: bold; text-transform: uppercase; }
-        .txn-purpose { color: #333; font-size: 14px; }
-        .txn-amount-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+        .app-title { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; margin: 0; display: flex; align-items: center; gap: 8px; }
+        .app-title span { background: var(--primary); color: #fff; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
 
-        /* Nested Accounts Details */
-        .acc-details { display: none; padding: 10px 15px; background-color: #fff; border-top: 1px solid #eee; }
-        .acc-details.active { display: block; }
-        .acc-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+        .header-actions { display: flex; gap: 6px; }
+        .icon-btn {
+            background: var(--card); color: var(--text); border: 1px solid var(--border);
+            padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+        }
+        .icon-btn.tg { background: var(--tg); color: #fff; border-color: var(--tg); }
+        .icon-btn:active { transform: scale(0.97); }
+
+        /* Hero Balance Card */
+        .hero-card {
+            background: linear-gradient(135deg, #065f46, #10b981);
+            color: #fff;
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
+        }
+        .hero-label { font-size: 12px; opacity: 0.85; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .hero-balance { font-size: 28px; font-weight: 800; margin: 4px 0 14px; letter-spacing: -0.5px; }
+        .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 12px; }
+        .hero-stat-label { font-size: 11px; opacity: 0.8; }
+        .hero-stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+        /* Generic Card */
+        .card { background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); border: 1px solid var(--border); }
+        .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin: 18px 0 8px 2px; }
+
+        /* Telegram Panel */
+        .tg-panel { display: none; border-left: 4px solid var(--tg); }
+        .tg-panel.active { display: block; }
+        .tg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+        /* Accounts */
+        .acc-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; }
+        .acc-body { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+        .acc-body.active { display: block; }
+        .acc-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
         .acc-item:last-child { border-bottom: none; }
+        .add-acc-row { display: grid; grid-template-columns: 1fr 100px auto; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-        @media (max-width: 650px) {
-            .entry-form { grid-template-columns: 1fr; }
-            .form-row-bottom { grid-template-columns: 1fr; }
+        /* Mode Tabs */
+        .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 12px; }
+        .mode-tab { border: none; background: transparent; color: var(--muted); padding: 8px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s; }
+        .mode-tab.active-out { background: var(--danger); color: #fff; }
+        .mode-tab.active-in { background: var(--primary); color: #fff; }
+        .mode-tab.active-trf { background: var(--info); color: #fff; }
+
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .full { grid-column: span 2; }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label { font-size: 11px; font-weight: 700; color: var(--muted); }
+        input, select {
+            width: 100%; border: 1px solid var(--border); padding: 9px 11px;
+            font-size: 14px; border-radius: 9px; background: #fff; color: var(--text);
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15); }
+
+        /* Buttons */
+        button { cursor: pointer; border: none; border-radius: 9px; font-weight: 700; font-size: 13px; padding: 9px 14px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+        .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+        .btn-edit { background: #eff6ff; color: var(--info); }
+        .btn-del { background: #fef2f2; color: var(--danger); }
+
+        /* Search */
+        .search-input { margin-bottom: 12px; background: var(--card); }
+
+        /* Month Accordion */
+        .month-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 10px; overflow: hidden; }
+        .month-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 14px; cursor: pointer; }
+        .month-title { font-weight: 700; font-size: 15px; }
+        .month-net { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .month-body { display: none; border-top: 1px solid var(--border); background: #f8fafc; }
+        .month-body.active { display: block; }
+
+        .cat-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; background: #f1f5f9; border-bottom: 1px solid var(--border); }
+        .cat-pill { font-size: 11px; background: #fff; border: 1px solid var(--border); padding: 3px 8px; border-radius: 20px; }
+
+        .txn-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 1px dashed var(--border); gap: 10px; }
+        .txn-row:last-child { border-bottom: none; }
+        .txn-meta { font-size: 11px; color: var(--muted); font-weight: 600; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .tag { background: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 5px; font-size: 10px; }
+        .txn-purpose { font-size: 14px; margin-top: 3px; word-break: break-word; }
+        .txn-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+        .txn-amt { font-weight: 800; font-size: 15px; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+            background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 24px;
+            font-size: 13px; font-weight: 600; opacity: 0; transition: 0.25s; z-index: 999; pointer-events: none;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        @media (max-width: 520px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .full { grid-column: span 1; }
+            .add-acc-row { grid-template-columns: 1fr 85px auto; }
         }
     </style>
 </head>
 <body>
 
-    <button class="btn-export" onclick="exportToCSV()">Export Data to CSV</button>
-
-    <h3>1. Accounts Summary</h3>
-    <div class="table-container">
-        <table id="accountsTable">
-            <thead>
-                <tr>
-                    <th width="25%">Account</th>
-                    <th width="20%" class="amt">Opening (₹)</th>
-                    <th width="20%" class="amt">Total Spend (₹)</th>
-                    <th width="20%" class="amt">Live Balance (₹)</th>
-                    <th width="15%" style="text-align:right;">Action</th>
-                </tr>
-            </thead>
-            <tbody id="accountsSummaryBody">
-                <!-- Grand Total Row and Expandable Details injected here -->
-            </tbody>
-            <tbody id="accountsBody" style="display:none;">
-                <!-- Individual accounts will be structured inside the toggleable details -->
-            </tbody>
-            <tfoot>
-                <tr style="background: #f9fafb;">
-                    <td><input type="text" id="newAccName" placeholder="e.g. SBI, Cash" autocomplete="off" style="padding:4px;"></td>
-                    <td><input type="number" id="newAccBal" placeholder="0" class="amt" step="any" style="padding:4px;"></td>
-                    <td colspan="3" style="text-align:right;"><button class="btn-add" onclick="addAccount()" style="padding:6px; width:auto;">+ Add Account</button></td>
-                </tr>
-            </tfoot>
-        </table>
+    <div class="header">
+        <h1 class="app-title"><span>₹</span> Ledger</h1>
+        <div class="header-actions">
+            <button class="icon-btn tg" id="tgBackupBtn" onclick="backupToTelegram()">✈ Backup</button>
+            <button class="icon-btn" onclick="toggleTgPanel()">⚙ TG</button>
+        </div>
     </div>
 
-    <h3>2. Add Transaction</h3>
-    <div class="entry-form" id="entryFormSection">
-        <div class="input-group">
-            <label>Date</label>
-            <input type="date" id="entryDate">
-        </div>
-        <div class="input-group">
-            <label>Purpose / Narration</label>
-            <input type="text" id="entryPurpose" placeholder="What was this for?" autocomplete="off">
-        </div>
-        <div class="input-group">
-            <label>Account</label>
-            <select id="entryAccount"></select>
-        </div>
-        <div class="form-row-bottom">
-            <div class="input-group">
-                <label>Money IN (+)</label>
-                <input type="number" id="entryIn" placeholder="0" class="amt" step="any">
+    <!-- Telegram & Data Settings Panel -->
+    <div class="card tg-panel" id="tgPanel">
+        <div style="font-weight:700; margin-bottom:10px; color:var(--tg);">Telegram Backup & Data</div>
+        <div class="form-grid">
+            <div class="field full">
+                <label>Bot Token</label>
+                <input type="password" id="tgToken" placeholder="Paste Bot Token from @BotFather" autocomplete="off">
             </div>
-            <div class="input-group">
-                <label>Money OUT (-)</label>
-                <input type="number" id="entryOut" placeholder="0" class="amt" step="any">
+            <div class="field">
+                <label>Chat ID</label>
+                <input type="text" id="tgChatId" placeholder="e.g. 987654321" autocomplete="off">
             </div>
-            <div class="input-group">
-                <button id="saveTxnBtn" class="btn-add" onclick="saveTransaction()">Save Row</button>
+            <div class="field" style="justify-content:flex-end;">
+                <button class="btn-secondary" onclick="detectChatId()">Auto-Detect Chat ID</button>
+            </div>
+        </div>
+        <div style="margin-top:10px; display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="tgAutoBackup" style="width:auto;" onchange="saveTgSettings()">
+            <label for="tgAutoBackup" style="font-size:12px; color:var(--muted);">Auto-backup silently after every entry</label>
+        </div>
+        <div class="tg-actions">
+            <button class="btn-primary" onclick="saveTgSettings()">Save Settings</button>
+            <button class="btn-secondary" onclick="exportToCSV()">Export CSV</button>
+            <button class="btn-secondary" onclick="document.getElementById('restoreFile').click()">Restore JSON</button>
+            <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreFromJSON(event)">
+        </div>
+    </div>
+
+    <!-- Hero Summary -->
+    <div class="hero-card">
+        <div class="hero-label">Total Live Balance</div>
+        <div class="hero-balance" id="grandLive">₹0</div>
+        <div class="hero-stats">
+            <div>
+                <div class="hero-stat-label">Total Spend</div>
+                <div class="hero-stat-val" id="grandSpend">₹0</div>
+            </div>
+            <div>
+                <div class="hero-stat-label">Opening Balance</div>
+                <div class="hero-stat-val" id="grandOpening">₹0</div>
             </div>
         </div>
     </div>
 
-    <h3>3. Ledger & Monthly Summary</h3>
-    <div id="monthWiseContainer">
-        <!-- Monthly accordion cards will generate here -->
+    <!-- Accounts -->
+    <div class="card">
+        <div class="acc-header" onclick="toggleAccounts()">
+            <span>Accounts (<span id="accCount">0</span>)</span>
+            <span id="accToggleText" style="color:var(--info); font-size:12px;">Manage ▼</span>
+        </div>
+        <div class="acc-body" id="accBody">
+            <div id="accountsList"></div>
+            <div class="add-acc-row">
+                <input type="text" id="newAccName" placeholder="e.g. SBI, Cash" autocomplete="off">
+                <input type="number" id="newAccBal" placeholder="Opening ₹" step="any">
+                <button class="btn-primary" onclick="addAccount()">+ Add</button>
+            </div>
+        </div>
     </div>
+
+    <!-- Add Transaction -->
+    <div class="section-title" id="formHeading">New Transaction</div>
+    <div class="card" id="entryFormSection">
+        <div class="mode-tabs">
+            <button type="button" class="mode-tab active-out" id="tabOut" onclick="setMode('out')">Expense (-)</button>
+            <button type="button" class="mode-tab" id="tabIn" onclick="setMode('in')">Income (+)</button>
+            <button type="button" class="mode-tab" id="tabTrf" onclick="setMode('transfer')">Transfer</button>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label>Date</label>
+                <input type="date" id="entryDate">
+            </div>
+            <div class="field">
+                <label>Amount (₹)</label>
+                <input type="number" id="entryAmount" placeholder="0" step="any">
+            </div>
+            <div class="field">
+                <label id="accLabel">Account</label>
+                <select id="entryAccount"></select>
+            </div>
+            <div class="field" id="toAccGroup" style="display:none;">
+                <label>To Account</label>
+                <select id="entryToAccount"></select>
+            </div>
+            <div class="field" id="catGroup">
+                <label>Category</label>
+                <select id="entryCategory">
+                    <option value="Food">Food & Groceries</option>
+                    <option value="Rent">Rent & Utilities</option>
+                    <option value="Commute">Commute & Fuel</option>
+                    <option value="Study">Study & Books</option>
+                    <option value="Recharge">Recharge & Bills</option>
+                    <option value="Personal">Personal & Health</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="field full">
+                <label>Purpose / Narration</label>
+                <input type="text" id="entryPurpose" placeholder="What was this for?" autocomplete="off">
+            </div>
+            <div class="full" style="display:flex; gap:8px;">
+                <button id="saveTxnBtn" class="btn-primary" style="flex:1;" onclick="saveTransaction()">Save Entry</button>
+                <button id="cancelEditBtn" class="btn-secondary" style="display:none;" onclick="cancelEdit()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Ledger -->
+    <div class="section-title">Monthly Ledger</div>
+    <input type="text" id="searchInput" class="search-input" placeholder="Search purpose, account, or category..." oninput="renderLedger()">
+    <div id="monthWiseContainer"></div>
+
+    <div class="toast" id="toast"></div>
 
     <script>
-        let editTxnIndex = -1; 
+        let txnMode = 'out';
+        let editTxnIndex = -1;
 
-        document.getElementById('entryDate').valueAsDate = new Date();
+        const todayISO = () => new Date().toISOString().slice(0, 10);
+        document.getElementById('entryDate').value = todayISO();
 
-        function loadData() {
-            let accounts = JSON.parse(localStorage.getItem('xls_accounts')) || [];
-            let txns = JSON.parse(localStorage.getItem('xls_txns')) || [];
-            
-            let grandTotalOpening = 0;
-            let grandTotalSpend = 0;
-            let grandTotalLive = 0;
-
-            const accSummaryBody = document.getElementById('accountsSummaryBody');
-            const accSelect = document.getElementById('entryAccount');
-            accSelect.innerHTML = '';
-
-            let individualAccountsHtml = '';
-
-            accounts.forEach((acc, index) => {
-                let opBal = parseFloat(acc.openingBalance || 0);
-                let liveBal = opBal;
-                let accSpend = 0;
-
-                txns.filter(t => t.account === acc.name).forEach(t => {
-                    liveBal += parseFloat(t.moneyIn || 0);
-                    let out = parseFloat(t.moneyOut || 0);
-                    liveBal -= out;
-                    accSpend += out;
-                });
-
-                grandTotalOpening += opBal;
-                grandTotalSpend += accSpend;
-                grandTotalLive += liveBal;
-
-                individualAccountsHtml += `
-                    <div class="acc-item">
-                        <div>
-                            <strong>${acc.name}</strong><br>
-                            <span style="font-size:11px; color:#777;">Op: ₹${opBal.toLocaleString('en-IN')}</span>
-                        </div>
-                        <div style="text-align:right;">
-                            <span>Spend: ₹${accSpend.toLocaleString('en-IN')} | Live: <strong style="color: ${liveBal < 0 ? '#d32f2f' : '#217346'};">₹${liveBal.toLocaleString('en-IN')}</strong></span>
-                            <div class="action-btns" style="margin-top:4px;">
-                                <button class="btn-edit" onclick="editAccountBalance(${index})">Edit</button>
-                                <button class="btn-del" onclick="deleteAccount(${index})">Del</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                accSelect.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-            });
-
-            // Render Grand Total Summary Row and Details Section
-            accSummaryBody.innerHTML = `
-                <tr style="background-color: #eef1f6; font-weight: bold; border-top: 2px solid #ccc;">
-                    <td>GRAND TOTAL</td>
-                    <td class="amt">₹${grandTotalOpening.toLocaleString('en-IN')}</td>
-                    <td class="amt" style="color: #d32f2f;">₹${grandTotalSpend.toLocaleString('en-IN')}</td>
-                    <td class="amt" style="color: ${grandTotalLive < 0 ? '#d32f2f' : '#217346'};">₹${grandTotalLive.toLocaleString('en-IN')}</td>
-                    <td style="text-align:right;">
-                        <button class="btn-details" onclick="toggleAccountDetails()">Details <span id="accArrow" class="arrow">▼</span></button>
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="5" style="padding: 0;">
-                        <div id="accountDetailsDropdown" class="acc-details">
-                            ${individualAccountsHtml || '<div style="padding:10px; color:#777; text-align:center;">No accounts added yet.</div>'}
-                        </div>
-                    </td>
-                </tr>
-            `;
-
-            renderMonthlySummary(txns);
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2600);
         }
 
-        function toggleAccountDetails() {
-            const el = document.getElementById('accountDetailsDropdown');
-            const arrow = document.getElementById('accArrow');
-            el.classList.toggle('active');
-            arrow.classList.toggle('down');
+        function esc(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
         }
 
-        function renderMonthlySummary(txns) {
-            const container = document.getElementById('monthWiseContainer');
-            container.innerHTML = '';
+        function formatINR(num) {
+            return '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
 
-            if (txns.length === 0) {
-                container.innerHTML = '<p style="color: #777; padding: 15px; background: #fff; border-radius: 8px;">No transactions recorded yet.</p>';
+        const getAccounts = () => JSON.parse(localStorage.getItem('xls_accounts')) || [];
+        const getTxns = () => JSON.parse(localStorage.getItem('xls_txns')) || [];
+        const getTgCfg = () => JSON.parse(localStorage.getItem('xls_tg_config')) || {};
+
+        /* --- Telegram Backup & Restore --- */
+        function toggleTgPanel() {
+            document.getElementById('tgPanel').classList.toggle('active');
+        }
+
+        function loadTgSettings() {
+            const cfg = getTgCfg();
+            document.getElementById('tgToken').value = cfg.token || '';
+            document.getElementById('tgChatId').value = cfg.chatId || '';
+            document.getElementById('tgAutoBackup').checked = !!cfg.autoBackup;
+        }
+
+        function saveTgSettings() {
+            const cfg = {
+                token: document.getElementById('tgToken').value.trim(),
+                chatId: document.getElementById('tgChatId').value.trim(),
+                autoBackup: document.getElementById('tgAutoBackup').checked
+            };
+            localStorage.setItem('xls_tg_config', JSON.stringify(cfg));
+            showToast('Telegram settings saved');
+        }
+
+        async function detectChatId() {
+            const token = document.getElementById('tgToken').value.trim();
+            if (!token) return showToast('Enter Bot Token first');
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
+                const data = await res.json();
+                if (!data.ok || !data.result.length) {
+                    return alert('No messages found. Open your bot in Telegram, tap Start (or send "hi"), then try again.');
+                }
+                const lastMsg = data.result[data.result.length - 1];
+                const chatId = lastMsg.message?.chat?.id || lastMsg.channel_post?.chat?.id;
+                if (chatId) {
+                    document.getElementById('tgChatId').value = chatId;
+                    saveTgSettings();
+                    showToast('Chat ID detected & saved!');
+                }
+            } catch {
+                showToast('Network error detecting Chat ID');
+            }
+        }
+
+        async function backupToTelegram(silent = false) {
+            const cfg = getTgCfg();
+            if (!cfg.token || !cfg.chatId) {
+                if (!silent) {
+                    document.getElementById('tgPanel').classList.add('active');
+                    showToast('Set Bot Token & Chat ID first');
+                }
+                return;
+            }
+            if (!navigator.onLine) {
+                if (!silent) showToast('Offline — connect to backup');
                 return;
             }
 
-            let txnsWithIndex = txns.map((t, i) => ({ ...t, originalIndex: i }));
-            const groupedData = {};
+            const btn = document.getElementById('tgBackupBtn');
+            if (!silent) btn.innerText = 'Sending...';
 
-            txnsWithIndex.forEach(t => {
-                const dateObj = new Date(t.date);
-                const monthKey = dateObj.toLocaleString('en-IN', { month: 'long', year: 'numeric' }); 
-                
-                if (!groupedData[monthKey]) {
-                    groupedData[monthKey] = { debit: 0, credit: 0, transactions: [] };
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                accounts: getAccounts(),
+                txns: getTxns()
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const formData = new FormData();
+            formData.append('chat_id', cfg.chatId);
+            formData.append('document', blob, `ledger_backup_${todayISO()}.json`);
+            formData.append('caption', `Ledger Backup (${todayISO()})\nAccounts: ${payload.accounts.length} | Entries: ${payload.txns.length}`);
+
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendDocument`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    if (!silent) showToast('Backup sent to Telegram!');
+                } else if (!silent) {
+                    alert('Telegram error: ' + (data.description || 'Check Token/Chat ID'));
                 }
-                
-                groupedData[monthKey].credit += parseFloat(t.moneyIn || 0);
-                groupedData[monthKey].debit += parseFloat(t.moneyOut || 0);
-                groupedData[monthKey].transactions.push(t);
-            });
+            } catch {
+                if (!silent) showToast('Backup failed (network error)');
+            } finally {
+                if (!silent) btn.innerText = '✈ Backup';
+            }
+        }
 
-            const sortedMonths = Object.keys(groupedData).sort((a, b) => new Date(b) - new Date(a));
+        function restoreFromJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.accounts) || !Array.isArray(data.txns)) {
+                        return alert('Invalid backup JSON file.');
+                    }
+                    if (!confirm(`Restore ${data.accounts.length} accounts & ${data.txns.length} entries? Current data will be replaced.`)) return;
+                    localStorage.setItem('xls_accounts', JSON.stringify(data.accounts));
+                    localStorage.setItem('xls_txns', JSON.stringify(data.txns));
+                    loadData();
+                    showToast('Data restored!');
+                } catch {
+                    alert('Could not read JSON file.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
 
-            sortedMonths.forEach(month => {
-                const data = groupedData[month];
-                const card = document.createElement('div');
-                card.className = 'month-card';
+        /* --- UI & Core Ledger --- */
+        function setMode(mode) {
+            txnMode = mode;
+            document.getElementById('tabOut').className = 'mode-tab' + (mode === 'out' ? ' active-out' : '');
+            document.getElementById('tabIn').className = 'mode-tab' + (mode === 'in' ? ' active-in' : '');
+            document.getElementById('tabTrf').className = 'mode-tab' + (mode === 'transfer' ? ' active-trf' : '');
+            const isTrf = mode === 'transfer';
+            document.getElementById('toAccGroup').style.display = isTrf ? 'flex' : 'none';
+            document.getElementById('catGroup').style.display = isTrf ? 'none' : 'flex';
+            document.getElementById('accLabel').innerText = isTrf ? 'From Account' : 'Account';
+        }
 
-                const header = document.createElement('div');
-                header.className = 'month-header';
-                header.innerHTML = `
-                    <div class="month-title">${month}</div>
-                    <div class="month-totals">
-                        <span class="debit-text">Dr: ₹${data.debit.toLocaleString('en-IN')}</span>
-                        <span class="credit-text">Cr: ₹${data.credit.toLocaleString('en-IN')}</span>
-                    </div>
-                    <div class="details-btn">
-                        Details <span class="arrow">▼</span>
+        function toggleAccounts() {
+            const el = document.getElementById('accBody');
+            el.classList.toggle('active');
+            document.getElementById('accToggleText').innerText = el.classList.contains('active') ? 'Hide ▲' : 'Manage ▼';
+        }
+
+        function loadData() {
+            const accounts = getAccounts();
+            const txns = getTxns();
+            let grandOpening = 0, grandSpend = 0, grandLive = 0;
+
+            const accSel = document.getElementById('entryAccount');
+            const toAccSel = document.getElementById('entryToAccount');
+            const prevAcc = accSel.value, prevTo = toAccSel.value;
+            accSel.innerHTML = ''; toAccSel.innerHTML = '';
+
+            let accHtml = '';
+            accounts.forEach((acc, idx) => {
+                const opBal = parseFloat(acc.openingBalance || 0);
+                let liveBal = opBal, accSpend = 0;
+
+                txns.forEach(t => {
+                    if (t.account === acc.name) {
+                        liveBal += parseFloat(t.moneyIn || 0);
+                        const out = parseFloat(t.moneyOut || 0);
+                        liveBal -= out;
+                        if (!t.isTransfer) accSpend += out;
+                    }
+                    if (t.isTransfer && t.toAccount === acc.name) {
+                        liveBal += parseFloat(t.moneyOut || 0);
+                    }
+                });
+
+                grandOpening += opBal; grandSpend += accSpend; grandLive += liveBal;
+
+                accHtml += `
+                    <div class="acc-item">
+                        <div>
+                            <strong>${esc(acc.name)}</strong><br>
+                            <span style="font-size:11px; color:var(--muted);">Op: ${formatINR(opBal)} &bull; Spend: ${formatINR(accSpend)}</span>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-weight:700; color:${liveBal < 0 ? 'var(--danger)' : 'var(--primary-dark)'};">${formatINR(liveBal)}</div>
+                            <div style="margin-top:4px; display:flex; gap:4px; justify-content:flex-end;">
+                                <button class="btn-sm btn-edit" onclick="editAccountBalance(${idx})">Edit</button>
+                                <button class="btn-sm btn-del" onclick="deleteAccount(${idx})">Del</button>
+                            </div>
+                        </div>
                     </div>
                 `;
+                const opt = `<option value="${esc(acc.name)}">${esc(acc.name)}</option>`;
+                accSel.innerHTML += opt; toAccSel.innerHTML += opt;
+            });
 
-                const detailsDiv = document.createElement('div');
-                detailsDiv.className = 'month-details';
+            if (prevAcc) accSel.value = prevAcc;
+            if (prevTo) toAccSel.value = prevTo;
 
-                let detailsHtml = '';
-                let monthTxns = [...data.transactions].reverse();
-                
-                monthTxns.forEach(t => {
-                    const dateStr = new Date(t.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-                    const isDebit = parseFloat(t.moneyOut || 0) > 0;
-                    const amount = isDebit ? t.moneyOut : t.moneyIn;
-                    const color = isDebit ? '#d32f2f' : '#217346';
-                    const sign = isDebit ? '-' : '+';
-                    
-                    detailsHtml += `
-                        <div class="txn-item">
-                            <div class="txn-main">
-                                <span class="txn-date-acc">${dateStr} &bull; ${t.account}</span>
-                                <span class="txn-purpose">${t.purpose}</span>
+            document.getElementById('accCount').innerText = accounts.length;
+            document.getElementById('grandOpening').innerText = formatINR(grandOpening);
+            document.getElementById('grandSpend').innerText = formatINR(grandSpend);
+            document.getElementById('grandLive').innerText = formatINR(grandLive);
+            document.getElementById('accountsList').innerHTML = accHtml || '<div style="color:var(--muted); padding:6px 0;">No accounts yet.</div>';
+
+            renderLedger();
+        }
+
+        function renderLedger() {
+            const container = document.getElementById('monthWiseContainer');
+            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            let txns = getTxns().map((t, i) => ({ ...t, originalIndex: i }));
+
+            if (query) {
+                txns = txns.filter(t =>
+                    (t.purpose || '').toLowerCase().includes(query) ||
+                    (t.account || '').toLowerCase().includes(query) ||
+                    (t.toAccount || '').toLowerCase().includes(query) ||
+                    (t.category || '').toLowerCase().includes(query)
+                );
+            }
+
+            if (!txns.length) {
+                container.innerHTML = '<div class="card" style="color:var(--muted); text-align:center;">No transactions found.</div>';
+                return;
+            }
+
+            const grouped = {};
+            txns.forEach(t => {
+                const ym = (t.date || todayISO()).slice(0, 7);
+                if (!grouped[ym]) grouped[ym] = { debit: 0, credit: 0, cats: {}, list: [] };
+                if (!t.isTransfer) {
+                    const out = parseFloat(t.moneyOut || 0), inn = parseFloat(t.moneyIn || 0);
+                    grouped[ym].debit += out; grouped[ym].credit += inn;
+                    if (out > 0) {
+                        const cat = t.category || 'Other';
+                        grouped[ym].cats[cat] = (grouped[ym].cats[cat] || 0) + out;
+                    }
+                }
+                grouped[ym].list.push(t);
+            });
+
+            container.innerHTML = '';
+            Object.keys(grouped).sort((a, b) => b.localeCompare(a)).forEach((ym, idx) => {
+                const data = grouped[ym];
+                const [y, m] = ym.split('-');
+                const monthLabel = new Date(Number(y), Number(m) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+                const net = data.credit - data.debit;
+
+                data.list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.originalIndex - a.originalIndex);
+
+                const catPills = Object.entries(data.cats)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([k, v]) => `<span class="cat-pill">${esc(k)}: <strong>${formatINR(v)}</strong></span>`).join('');
+
+                const rowsHtml = data.list.map(t => {
+                    const [ty, tm, td] = (t.date || todayISO()).split('-');
+                    const dateStr = new Date(Number(ty), Number(tm) - 1, Number(td)).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                    let sign = '-', color = 'var(--danger)', amt = t.moneyOut, accText = esc(t.account);
+                    if (t.isTransfer) {
+                        sign = '⇄ '; color = 'var(--info)'; accText = `${esc(t.account)} → ${esc(t.toAccount)}`;
+                    } else if (parseFloat(t.moneyIn || 0) > 0) {
+                        sign = '+'; color = 'var(--primary-dark)'; amt = t.moneyIn;
+                    }
+                    return `
+                        <div class="txn-row">
+                            <div style="flex:1; min-width:0;">
+                                <div class="txn-meta">
+                                    <span>${dateStr} &bull; ${accText}</span>
+                                    ${!t.isTransfer && t.category ? `<span class="tag">${esc(t.category)}</span>` : ''}
+                                </div>
+                                <div class="txn-purpose">${esc(t.purpose || (t.isTransfer ? 'Account Transfer' : '—'))}</div>
                             </div>
-                            <div class="txn-amount-actions">
-                                <span style="color: ${color}; font-weight: bold; font-size: 15px;">${sign}₹${parseFloat(amount).toLocaleString('en-IN')}</span>
-                                <div class="action-btns">
-                                    <button class="btn-edit" onclick="loadTransactionForEdit(${t.originalIndex})">Edit</button>
-                                    <button class="btn-del" onclick="deleteTransaction(${t.originalIndex})">Del</button>
+                            <div class="txn-right">
+                                <span class="txn-amt" style="color:${color};">${sign}${formatINR(amt)}</span>
+                                <div style="display:flex; gap:4px;">
+                                    <button class="btn-sm btn-edit" onclick="loadTransactionForEdit(${t.originalIndex})">Edit</button>
+                                    <button class="btn-sm btn-del" onclick="deleteTransaction(${t.originalIndex})">Del</button>
                                 </div>
                             </div>
                         </div>
                     `;
-                });
-                
-                detailsDiv.innerHTML = detailsHtml;
+                }).join('');
 
-                header.addEventListener('click', () => {
-                    detailsDiv.classList.toggle('active');
-                    header.querySelector('.arrow').classList.toggle('down');
+                const card = document.createElement('div');
+                card.className = 'month-card';
+                card.innerHTML = `
+                    <div class="month-head">
+                        <div>
+                            <div class="month-title">${monthLabel}</div>
+                            <div class="month-net">Net: <strong style="color:${net < 0 ? 'var(--danger)' : 'var(--primary-dark)'};">${net >= 0 ? '+' : ''}${formatINR(net)}</strong></div>
+                        </div>
+                        <div style="text-align:right; font-size:12px; font-weight:700;">
+                            <div style="color:var(--danger);">Out: ${formatINR(data.debit)}</div>
+                            <div style="color:var(--primary-dark);">In: ${formatINR(data.credit)}</div>
+                        </div>
+                    </div>
+                    <div class="month-body ${idx === 0 || query ? 'active' : ''}">
+                        ${catPills ? `<div class="cat-bar">${catPills}</div>` : ''}
+                        ${rowsHtml}
+                    </div>
+                `;
+                card.querySelector('.month-head').addEventListener('click', () => {
+                    card.querySelector('.month-body').classList.toggle('active');
                 });
-
-                card.appendChild(header);
-                card.appendChild(detailsDiv);
                 container.appendChild(card);
             });
         }
 
-        /* --- Account Functions --- */
         function addAccount() {
-            let name = document.getElementById('newAccName').value.trim();
-            let bal = document.getElementById('newAccBal').value || 0;
-            
-            if (!name) return alert("Enter account name");
-
-            let accounts = JSON.parse(localStorage.getItem('xls_accounts')) || [];
-            
-            if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) {
-                return alert("An account with this name already exists.");
-            }
-
-            accounts.push({ name: name, openingBalance: bal });
+            const name = document.getElementById('newAccName').value.trim();
+            const bal = parseFloat(document.getElementById('newAccBal').value) || 0;
+            if (!name) return showToast('Enter account name');
+            const accounts = getAccounts();
+            if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) return showToast('Account already exists');
+            accounts.push({ name, openingBalance: bal });
             localStorage.setItem('xls_accounts', JSON.stringify(accounts));
-            
             document.getElementById('newAccName').value = '';
             document.getElementById('newAccBal').value = '';
             loadData();
+            showToast('Account added');
         }
 
-        function editAccountBalance(index) {
-            let accounts = JSON.parse(localStorage.getItem('xls_accounts')) || [];
-            let acc = accounts[index];
-            
-            let newBal = prompt(`Enter new opening balance for ${acc.name}:`, acc.openingBalance);
-            
-            if (newBal !== null && newBal.trim() !== "") {
-                acc.openingBalance = parseFloat(newBal);
+        function editAccountBalance(idx) {
+            const accounts = getAccounts();
+            const newBal = prompt(`New opening balance for ${accounts[idx].name}:`, accounts[idx].openingBalance);
+            if (newBal !== null && newBal.trim() !== '' && !isNaN(newBal)) {
+                accounts[idx].openingBalance = parseFloat(newBal);
                 localStorage.setItem('xls_accounts', JSON.stringify(accounts));
                 loadData();
+                showToast('Balance updated');
             }
         }
 
-        function deleteAccount(index) {
-            let accounts = JSON.parse(localStorage.getItem('xls_accounts')) || [];
-            let txns = JSON.parse(localStorage.getItem('xls_txns')) || [];
-            
-            let accName = accounts[index].name;
-            if (txns.some(t => t.account === accName)) {
-                return alert("Cannot delete. This account has transactions in the ledger.");
+        function deleteAccount(idx) {
+            const accounts = getAccounts();
+            const accName = accounts[idx].name;
+            if (getTxns().some(t => t.account === accName || t.toAccount === accName)) {
+                return alert('Cannot delete: account has transactions.');
             }
-
-            if(!confirm(`Delete account: ${accName}?`)) return;
-
-            accounts.splice(index, 1);
+            if (!confirm(`Delete "${accName}"?`)) return;
+            accounts.splice(idx, 1);
             localStorage.setItem('xls_accounts', JSON.stringify(accounts));
             loadData();
-        }
-
-        /* --- Transaction Functions --- */
-        function loadTransactionForEdit(index) {
-            let txns = JSON.parse(localStorage.getItem('xls_txns')) || [];
-            let t = txns[index];
-
-            document.getElementById('entryDate').value = t.date;
-            document.getElementById('entryPurpose').value = t.purpose;
-            document.getElementById('entryAccount').value = t.account;
-            document.getElementById('entryIn').value = t.moneyIn || '';
-            document.getElementById('entryOut').value = t.moneyOut || '';
-
-            editTxnIndex = index;
-            
-            let saveBtn = document.getElementById('saveTxnBtn');
-            saveBtn.innerText = 'Update Row';
-            saveBtn.style.backgroundColor = '#1976d2';
-            
-            document.getElementById('entryFormSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast('Account deleted');
         }
 
         function saveTransaction() {
-            let date = document.getElementById('entryDate').value;
-            let purpose = document.getElementById('entryPurpose').value.trim();
-            let account = document.getElementById('entryAccount').value;
-            let mIn = document.getElementById('entryIn').value || 0;
-            let mOut = document.getElementById('entryOut').value || 0;
+            const date = document.getElementById('entryDate').value || todayISO();
+            const amount = parseFloat(document.getElementById('entryAmount').value);
+            const account = document.getElementById('entryAccount').value;
+            const toAccount = document.getElementById('entryToAccount').value;
+            const category = document.getElementById('entryCategory').value;
+            const purpose = document.getElementById('entryPurpose').value.trim();
 
-            if (!account) return alert("Create an account first!");
-            if (mIn == 0 && mOut == 0) return alert("Enter money in or money out");
+            if (!account) return showToast('Add an account first');
+            if (!amount || amount <= 0) return showToast('Enter a valid amount');
+            if (txnMode === 'transfer' && account === toAccount) return showToast('Pick two different accounts');
 
-            let txns = JSON.parse(localStorage.getItem('xls_txns')) || [];
-            
-            let newTxnData = {
-                date: date,
-                purpose: purpose,
-                account: account,
-                moneyIn: parseFloat(mIn),
-                moneyOut: parseFloat(mOut)
+            const entry = {
+                date, purpose, account,
+                moneyIn: txnMode === 'in' ? amount : 0,
+                moneyOut: txnMode === 'in' ? 0 : amount,
+                category: txnMode === 'transfer' ? 'Transfer' : category,
+                isTransfer: txnMode === 'transfer',
+                toAccount: txnMode === 'transfer' ? toAccount : ''
             };
 
-            if (editTxnIndex >= 0) {
-                txns[editTxnIndex] = newTxnData;
-                editTxnIndex = -1; 
-                
-                let saveBtn = document.getElementById('saveTxnBtn');
-                saveBtn.innerText = 'Save Row';
-                saveBtn.style.backgroundColor = '#217346';
-            } else {
-                txns.push(newTxnData);
-            }
+            const txns = getTxns();
+            const isEdit = editTxnIndex >= 0;
+            if (isEdit) txns[editTxnIndex] = entry;
+            else txns.push(entry);
 
             localStorage.setItem('xls_txns', JSON.stringify(txns));
-
-            document.getElementById('entryPurpose').value = '';
-            document.getElementById('entryIn').value = '';
-            document.getElementById('entryOut').value = '';
-            document.getElementById('entryDate').valueAsDate = new Date();
+            cancelEdit();
             loadData();
+            showToast(isEdit ? 'Entry updated' : 'Entry saved');
+
+            if (getTgCfg().autoBackup) backupToTelegram(true);
         }
 
-        function deleteTransaction(index) {
-            if(!confirm("Delete this transaction?")) return;
-            let txns = JSON.parse(localStorage.getItem('xls_txns')) || [];
-            txns.splice(index, 1);
-            localStorage.setItem('xls_txns', JSON.stringify(txns));
-            
-            if(editTxnIndex === index) {
-                editTxnIndex = -1;
-                document.getElementById('entryPurpose').value = '';
-                document.getElementById('entryIn').value = '';
-                document.getElementById('entryOut').value = '';
-                document.getElementById('entryDate').valueAsDate = new Date();
-                let saveBtn = document.getElementById('saveTxnBtn');
-                saveBtn.innerText = 'Save Row';
-                saveBtn.style.backgroundColor = '#217346';
-            }
+        function loadTransactionForEdit(idx) {
+            const t = getTxns()[idx];
+            editTxnIndex = idx;
+            if (t.isTransfer) setMode('transfer');
+            else if (parseFloat(t.moneyIn || 0) > 0) setMode('in');
+            else setMode('out');
 
+            document.getElementById('entryDate').value = t.date;
+            document.getElementById('entryAmount').value = t.isTransfer ? t.moneyOut : (t.moneyIn || t.moneyOut);
+            document.getElementById('entryAccount').value = t.account;
+            if (t.toAccount) document.getElementById('entryToAccount').value = t.toAccount;
+            if (t.category) document.getElementById('entryCategory').value = t.category;
+            document.getElementById('entryPurpose').value = t.purpose || '';
+
+            document.getElementById('formHeading').innerText = 'Edit Transaction';
+            document.getElementById('saveTxnBtn').innerText = 'Update Entry';
+            document.getElementById('cancelEditBtn').style.display = 'inline-block';
+            document.getElementById('entryFormSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function cancelEdit() {
+            editTxnIndex = -1;
+            document.getElementById('entryAmount').value = '';
+            document.getElementById('entryPurpose').value = '';
+            document.getElementById('entryDate').value = todayISO();
+            document.getElementById('formHeading').innerText = 'New Transaction';
+            document.getElementById('saveTxnBtn').innerText = 'Save Entry';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        function deleteTransaction(idx) {
+            if (!confirm('Delete this transaction?')) return;
+            const txns = getTxns();
+            txns.splice(idx, 1);
+            localStorage.setItem('xls_txns', JSON.stringify(txns));
+            if (editTxnIndex === idx) cancelEdit();
             loadData();
+            showToast('Entry deleted');
         }
 
         function exportToCSV() {
-            let txns = JSON.parse(localStorage.getItem('xls_txns')) || [];
-            if(txns.length === 0) return alert("No data to export!");
-
-            let csv = 'Date,Account,Purpose,Money In,Money Out\n';
+            const txns = getTxns();
+            if (!txns.length) return showToast('No data to export');
+            let csv = 'Date,Type,Account,ToAccount,Category,Purpose,MoneyIn,MoneyOut\n';
             txns.forEach(t => {
-                csv += `"${t.date}","${t.account}","${t.purpose.replace(/"/g, '""')}",${t.moneyIn},${t.moneyOut}\n`;
+                const type = t.isTransfer ? 'Transfer' : (t.moneyIn > 0 ? 'Income' : 'Expense');
+                csv += `"${t.date}","${type}","${t.account}","${t.toAccount || ''}","${t.category || ''}","${(t.purpose || '').replace(/"/g, '""')}",${t.moneyIn || 0},${t.moneyOut || 0}\n`;
             });
-
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.setAttribute('href', url);
-            a.setAttribute('download', `ledger_backup_${new Date().toISOString().slice(0,10)}.csv`);
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = `ledger_${todayISO()}.csv`;
             a.click();
         }
 
-        // Initialize App & Service Worker for Offline Capability
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                .then(reg => console.log('SW registered'))
-                .catch(err => console.log('SW failed', err));
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
             });
         }
 
+        loadTgSettings();
         loadData();
     </script>
 </body>
