@@ -40,22 +40,25 @@
         .app-title { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; margin: 0; display: flex; align-items: center; gap: 8px; }
         .app-title span { background: var(--primary); color: #fff; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
 
-        .header-actions { display: flex; gap: 6px; }
+        .header-actions { display: flex; gap: 6px; align-items: center; }
+        .sync-pill {
+            font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 20px;
+            background: #e2e8f0; color: #475569; cursor: pointer; border: none;
+        }
+        .sync-pill.ok { background: #dcfce7; color: #166534; }
+        .sync-pill.busy { background: #dbeafe; color: #1e40af; }
+        .sync-pill.err { background: #fee2e2; color: #991b1b; }
+
         .icon-btn {
             background: var(--card); color: var(--text); border: 1px solid var(--border);
-            padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
-            cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+            padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
         }
-        .icon-btn.tg { background: var(--tg); color: #fff; border-color: var(--tg); }
         .icon-btn:active { transform: scale(0.97); }
 
-        /* Hero Balance Card */
+        /* Hero Card */
         .hero-card {
             background: linear-gradient(135deg, #065f46, #10b981);
-            color: #fff;
-            border-radius: 18px;
-            padding: 18px;
-            margin-bottom: 14px;
+            color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px;
             box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
         }
         .hero-label { font-size: 12px; opacity: 0.85; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -64,14 +67,14 @@
         .hero-stat-label { font-size: 11px; opacity: 0.8; }
         .hero-stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
 
-        /* Generic Card */
+        /* Cards & Sections */
         .card { background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); border: 1px solid var(--border); }
         .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin: 18px 0 8px 2px; }
 
-        /* Telegram Panel */
+        /* Telegram Settings Panel */
         .tg-panel { display: none; border-left: 4px solid var(--tg); }
         .tg-panel.active { display: block; }
-        .tg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .tg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
         /* Accounts */
         .acc-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; }
@@ -103,6 +106,7 @@
         button { cursor: pointer; border: none; border-radius: 9px; font-weight: 700; font-size: 13px; padding: 9px 14px; }
         .btn-primary { background: var(--primary); color: #fff; }
         .btn-primary:hover { background: var(--primary-dark); }
+        .btn-tg { background: var(--tg); color: #fff; }
         .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
         .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
         .btn-edit { background: #eff6ff; color: var(--info); }
@@ -150,15 +154,14 @@
     <div class="header">
         <h1 class="app-title"><span>₹</span> Ledger</h1>
         <div class="header-actions">
-            <button class="icon-btn tg" id="tgBackupBtn" onclick="backupToTelegram()">⬆ Backup</button>
-            <button class="icon-btn" id="tgRestoreBtn" onclick="restoreFromTelegram()">⬇ Restore</button>
+            <button class="sync-pill" id="syncPill" onclick="syncWithTelegram(true)" title="Tap to sync now">Setup TG</button>
             <button class="icon-btn" onclick="toggleTgPanel()">⚙ TG</button>
         </div>
     </div>
 
     <!-- Telegram & Data Settings Panel -->
     <div class="card tg-panel" id="tgPanel">
-        <div style="font-weight:700; margin-bottom:10px; color:var(--tg);">Telegram Backup & Data</div>
+        <div style="font-weight:700; margin-bottom:10px; color:var(--tg);">Telegram Auto-Sync & Archive</div>
         <div class="form-grid">
             <div class="field full">
                 <label>Bot Token</label>
@@ -172,12 +175,9 @@
                 <button class="btn-secondary" onclick="detectChatId()">Auto-Detect Chat ID</button>
             </div>
         </div>
-        <div style="margin-top:10px; display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="tgAutoBackup" style="width:auto;" onchange="saveTgSettings()">
-            <label for="tgAutoBackup" style="font-size:12px; color:var(--muted);">Auto-backup silently after every entry</label>
-        </div>
         <div class="tg-actions">
-            <button class="btn-primary" onclick="saveTgSettings()">Save Settings</button>
+            <button class="btn-primary" onclick="saveTgSettings()">Save & Sync</button>
+            <button class="btn-tg" onclick="sendJsonFileToTelegram()">Send .json Archive</button>
             <button class="btn-secondary" onclick="exportToCSV()">Export CSV</button>
             <button class="btn-secondary" onclick="document.getElementById('restoreFile').click()">Restore JSON</button>
             <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreFromJSON(event)">
@@ -275,6 +275,7 @@
     <script>
         let txnMode = 'out';
         let editTxnIndex = -1;
+        let syncTimer = null;
 
         const todayISO = () => new Date().toISOString().slice(0, 10);
         document.getElementById('entryDate').value = todayISO();
@@ -283,7 +284,13 @@
             const t = document.getElementById('toast');
             t.innerText = msg;
             t.classList.add('show');
-            setTimeout(() => t.classList.remove('show'), 2600);
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function setSyncPill(text, cls = '') {
+            const el = document.getElementById('syncPill');
+            el.innerText = text;
+            el.className = 'sync-pill' + (cls ? ' ' + cls : '');
         }
 
         function esc(str) {
@@ -297,8 +304,38 @@
         const getAccounts = () => JSON.parse(localStorage.getItem('xls_accounts')) || [];
         const getTxns = () => JSON.parse(localStorage.getItem('xls_txns')) || [];
         const getTgCfg = () => JSON.parse(localStorage.getItem('xls_tg_config')) || {};
+        const getLocalUpdated = () => Number(localStorage.getItem('xls_last_updated')) || 0;
 
-        /* --- Telegram Backup & Restore --- */
+        function markLocalChanged() {
+            localStorage.setItem('xls_last_updated', String(Date.now()));
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => pushToTelegram(true), 600);
+        }
+
+        /* --- Compression Helpers (Fits ~400+ entries in 4096 chars) --- */
+        async function compressData(str) {
+            if (typeof CompressionStream === 'undefined') return 'RAW:' + str;
+            const stream = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));
+            const buf = await new Response(stream).arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return 'GZ:' + btoa(bin);
+        }
+
+        async function decompressData(text) {
+            if (text.startsWith('RAW:')) return text.slice(4);
+            if (text.startsWith('GZ:') && typeof DecompressionStream !== 'undefined') {
+                const bin = atob(text.slice(3));
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+                return await new Response(stream).text();
+            }
+            return text;
+        }
+
+        /* --- Telegram Auto-Sync (Edit-in-Place Pinned Message) --- */
         function toggleTgPanel() {
             document.getElementById('tgPanel').classList.toggle('active');
         }
@@ -307,17 +344,16 @@
             const cfg = getTgCfg();
             document.getElementById('tgToken').value = cfg.token || '';
             document.getElementById('tgChatId').value = cfg.chatId || '';
-            document.getElementById('tgAutoBackup').checked = !!cfg.autoBackup;
+            if (!cfg.token || !cfg.chatId) setSyncPill('Setup TG');
         }
 
         function saveTgSettings() {
-            const cfg = {
-                token: document.getElementById('tgToken').value.trim(),
-                chatId: document.getElementById('tgChatId').value.trim(),
-                autoBackup: document.getElementById('tgAutoBackup').checked
-            };
+            const cfg = getTgCfg();
+            cfg.token = document.getElementById('tgToken').value.trim();
+            cfg.chatId = document.getElementById('tgChatId').value.trim();
             localStorage.setItem('xls_tg_config', JSON.stringify(cfg));
-            showToast('Telegram settings saved');
+            showToast('Settings saved');
+            syncWithTelegram(true);
         }
 
         async function detectChatId() {
@@ -327,131 +363,175 @@
                 const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
                 const data = await res.json();
                 if (!data.ok || !data.result.length) {
-                    return alert('No messages found. Open your bot in Telegram, tap Start (or send "hi"), then try again.');
+                    return alert('Open your bot in Telegram, tap Start (or send "hi"), then try again.');
                 }
                 const lastMsg = data.result[data.result.length - 1];
                 const chatId = lastMsg.message?.chat?.id || lastMsg.channel_post?.chat?.id;
                 if (chatId) {
                     document.getElementById('tgChatId').value = chatId;
                     saveTgSettings();
-                    showToast('Chat ID detected & saved!');
                 }
             } catch {
                 showToast('Network error detecting Chat ID');
             }
         }
 
-        async function backupToTelegram(silent = false) {
-            const cfg = getTgCfg();
-            if (!cfg.token || !cfg.chatId) {
-                if (!silent) {
-                    document.getElementById('tgPanel').classList.add('active');
-                    showToast('Set Bot Token & Chat ID first');
-                }
-                return;
-            }
-            if (!navigator.onLine) {
-                if (!silent) showToast('Offline — connect to backup');
-                return;
-            }
+        async function getPinnedFromTelegram(cfg) {
+            const res = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(cfg.chatId)}`);
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.description || 'Telegram error');
+            const pinned = data.result?.pinned_message;
+            if (!pinned || !pinned.text) return null;
+            const jsonStr = await decompressData(pinned.text);
+            const parsed = JSON.parse(jsonStr);
+            return { messageId: pinned.message_id, data: parsed };
+        }
 
-            const btn = document.getElementById('tgBackupBtn');
-            if (!silent) btn.innerText = 'Sending...';
+        async function pushToTelegram(silent = false) {
+            const cfg = getTgCfg();
+            if (!cfg.token || !cfg.chatId) { setSyncPill('Setup TG'); return; }
+            if (!navigator.onLine) { setSyncPill('Offline'); return; }
+
+            setSyncPill('Syncing...', 'busy');
 
             const payload = {
-                exportedAt: new Date().toISOString(),
+                updatedAt: getLocalUpdated() || Date.now(),
                 accounts: getAccounts(),
                 txns: getTxns()
             };
 
-            const jsonStr = JSON.stringify(payload);
-
             try {
-                // 1. Pin compact JSON for 1-tap restore on other devices (if under 4000 chars)
-                if (jsonStr.length <= 4000) {
-                    const msgRes = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
+                const encoded = await compressData(JSON.stringify(payload));
+                if (encoded.length > 4096) {
+                    setSyncPill('Too large', 'err');
+                    if (!silent) alert('Data exceeded Telegram text limit. Use "Send .json Archive" in ⚙ TG.');
+                    return;
+                }
+
+                // Try editing existing pinned message in-place
+                let msgId = cfg.pinnedMsgId;
+                if (!msgId) {
+                    const existing = await getPinnedFromTelegram(cfg).catch(() => null);
+                    if (existing) msgId = existing.messageId;
+                }
+
+                if (msgId) {
+                    const editRes = await fetch(`https://api.telegram.org/bot${cfg.token}/editMessageText`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ chat_id: cfg.chatId, text: jsonStr })
+                        body: JSON.stringify({ chat_id: cfg.chatId, message_id: msgId, text: encoded })
                     });
-                    const msgData = await msgRes.json();
-                    if (msgData.ok) {
-                        await fetch(`https://api.telegram.org/bot${cfg.token}/pinChatMessage`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                chat_id: cfg.chatId,
-                                message_id: msgData.result.message_id,
-                                disable_notification: true
-                            })
-                        });
+                    const editData = await editRes.json();
+                    if (editData.ok || (editData.description && editData.description.includes('not modified'))) {
+                        cfg.pinnedMsgId = msgId;
+                        localStorage.setItem('xls_tg_config', JSON.stringify(cfg));
+                        setSyncPill('Synced ✓', 'ok');
+                        return;
                     }
                 }
 
-                // 2. Always send full .json file as archive
-                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-                const formData = new FormData();
-                formData.append('chat_id', cfg.chatId);
-                formData.append('document', blob, `ledger_backup_${todayISO()}.json`);
-                formData.append('caption', `Ledger Backup (${todayISO()})\nAccounts: ${payload.accounts.length} | Entries: ${payload.txns.length}`);
-
-                const docRes = await fetch(`https://api.telegram.org/bot${cfg.token}/sendDocument`, {
+                // Otherwise create 1 new message and pin it
+                const sendRes = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
                     method: 'POST',
-                    body: formData
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: cfg.chatId, text: encoded })
                 });
-                const docData = await docRes.json();
+                const sendData = await sendRes.json();
+                if (!sendData.ok) throw new Error(sendData.description);
 
-                if (docData.ok) {
-                    if (!silent) showToast(jsonStr.length <= 4000 ? 'Backed up & pinned!' : 'File backed up (too large to pin)');
-                } else if (!silent) {
-                    alert('Telegram error: ' + (docData.description || 'Check Token/Chat ID'));
-                }
+                const newId = sendData.result.message_id;
+                await fetch(`https://api.telegram.org/bot${cfg.token}/pinChatMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: cfg.chatId, message_id: newId, disable_notification: true })
+                });
+
+                cfg.pinnedMsgId = newId;
+                localStorage.setItem('xls_tg_config', JSON.stringify(cfg));
+                setSyncPill('Synced ✓', 'ok');
             } catch {
-                if (!silent) showToast('Backup failed (network error)');
-            } finally {
-                if (!silent) btn.innerText = '⬆ Backup';
+                setSyncPill('Sync Error', 'err');
             }
         }
 
-        async function restoreFromTelegram() {
+        async function syncWithTelegram(manual = false) {
             const cfg = getTgCfg();
             if (!cfg.token || !cfg.chatId) {
-                document.getElementById('tgPanel').classList.add('active');
-                return showToast('Enter Bot Token & Chat ID first');
+                setSyncPill('Setup TG');
+                if (manual) toggleTgPanel();
+                return;
             }
-            if (!navigator.onLine) return showToast('Offline — connect to restore');
+            if (!navigator.onLine) {
+                setSyncPill('Offline');
+                if (manual) showToast('You are offline');
+                return;
+            }
 
-            const btn = document.getElementById('tgRestoreBtn');
-            btn.innerText = 'Syncing...';
+            setSyncPill('Syncing...', 'busy');
+            try {
+                const remote = await getPinnedFromTelegram(cfg);
+                const localTime = getLocalUpdated();
+
+                if (!remote) {
+                    // No backup in TG yet -> push local if any data exists
+                    if (getAccounts().length || getTxns().length) {
+                        await pushToTelegram(!manual);
+                    } else {
+                        setSyncPill('Synced ✓', 'ok');
+                    }
+                    return;
+                }
+
+                cfg.pinnedMsgId = remote.messageId;
+                localStorage.setItem('xls_tg_config', JSON.stringify(cfg));
+
+                const remoteTime = Number(remote.data.updatedAt) || 0;
+
+                if (remoteTime > localTime) {
+                    // Telegram is newer -> auto-restore silently
+                    localStorage.setItem('xls_accounts', JSON.stringify(remote.data.accounts || []));
+                    localStorage.setItem('xls_txns', JSON.stringify(remote.data.txns || []));
+                    localStorage.setItem('xls_last_updated', String(remoteTime));
+                    loadData();
+                    setSyncPill('Synced ✓', 'ok');
+                    showToast('Updated from Telegram');
+                } else if (localTime > remoteTime) {
+                    // Local has newer offline edits -> push to Telegram
+                    await pushToTelegram(!manual);
+                    if (manual) showToast('Pushed local changes');
+                } else {
+                    setSyncPill('Synced ✓', 'ok');
+                    if (manual) showToast('Already up to date');
+                }
+            } catch {
+                setSyncPill('Sync Error', 'err');
+                if (manual) showToast('Could not reach Telegram');
+            }
+        }
+
+        async function sendJsonFileToTelegram() {
+            const cfg = getTgCfg();
+            if (!cfg.token || !cfg.chatId) return showToast('Set Bot Token & Chat ID first');
+            if (!navigator.onLine) return showToast('You are offline');
+
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                updatedAt: getLocalUpdated() || Date.now(),
+                accounts: getAccounts(),
+                txns: getTxns()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const formData = new FormData();
+            formData.append('chat_id', cfg.chatId);
+            formData.append('document', blob, `ledger_archive_${todayISO()}.json`);
+            formData.append('caption', `Ledger Archive (${todayISO()}) | Accounts: ${payload.accounts.length} | Entries: ${payload.txns.length}`);
 
             try {
-                const res = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(cfg.chatId)}`);
+                const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendDocument`, { method: 'POST', body: formData });
                 const data = await res.json();
-
-                if (!data.ok) {
-                    return alert('Telegram error: ' + (data.description || 'Check Token/Chat ID'));
-                }
-
-                const pinnedText = data.result?.pinned_message?.text;
-                if (!pinnedText) {
-                    return alert('No pinned backup found. Tap "⬆ Backup" on your main device first (or download the .json file from Telegram and use Restore JSON).');
-                }
-
-                const parsed = JSON.parse(pinnedText);
-                if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.txns)) {
-                    return alert('Pinned message is not a valid ledger backup.');
-                }
-
-                if (!confirm(`Restore ${parsed.accounts.length} accounts and ${parsed.txns.length} entries from Telegram?`)) return;
-
-                localStorage.setItem('xls_accounts', JSON.stringify(parsed.accounts));
-                localStorage.setItem('xls_txns', JSON.stringify(parsed.txns));
-                loadData();
-                showToast('Restored from Telegram!');
+                showToast(data.ok ? 'Archive file sent to Telegram!' : 'Failed: ' + data.description);
             } catch {
-                alert('Could not restore from Telegram. If your data is large, download the latest .json file from Telegram and use "Restore JSON".');
-            } finally {
-                btn.innerText = '⬇ Restore';
+                showToast('Network error sending file');
             }
         }
 
@@ -462,14 +542,13 @@
             reader.onload = e => {
                 try {
                     const data = JSON.parse(e.target.result);
-                    if (!Array.isArray(data.accounts) || !Array.isArray(data.txns)) {
-                        return alert('Invalid backup JSON file.');
-                    }
-                    if (!confirm(`Restore ${data.accounts.length} accounts & ${data.txns.length} entries? Current data will be replaced.`)) return;
+                    if (!Array.isArray(data.accounts) || !Array.isArray(data.txns)) return alert('Invalid JSON file.');
+                    if (!confirm(`Restore ${data.accounts.length} accounts & ${data.txns.length} entries?`)) return;
                     localStorage.setItem('xls_accounts', JSON.stringify(data.accounts));
                     localStorage.setItem('xls_txns', JSON.stringify(data.txns));
+                    markLocalChanged();
                     loadData();
-                    showToast('Data restored!');
+                    showToast('Restored & syncing...');
                 } catch {
                     alert('Could not read JSON file.');
                 }
@@ -478,7 +557,7 @@
             event.target.value = '';
         }
 
-        /* --- UI & Core Ledger --- */
+        /* --- Core Ledger UI --- */
         function setMode(mode) {
             txnMode = mode;
             document.getElementById('tabOut').className = 'mode-tab' + (mode === 'out' ? ' active-out' : '');
@@ -668,6 +747,7 @@
             document.getElementById('newAccName').value = '';
             document.getElementById('newAccBal').value = '';
             loadData();
+            markLocalChanged();
             showToast('Account added');
         }
 
@@ -678,6 +758,7 @@
                 accounts[idx].openingBalance = parseFloat(newBal);
                 localStorage.setItem('xls_accounts', JSON.stringify(accounts));
                 loadData();
+                markLocalChanged();
                 showToast('Balance updated');
             }
         }
@@ -692,6 +773,7 @@
             accounts.splice(idx, 1);
             localStorage.setItem('xls_accounts', JSON.stringify(accounts));
             loadData();
+            markLocalChanged();
             showToast('Account deleted');
         }
 
@@ -724,9 +806,8 @@
             localStorage.setItem('xls_txns', JSON.stringify(txns));
             cancelEdit();
             loadData();
+            markLocalChanged();
             showToast(isEdit ? 'Entry updated' : 'Entry saved');
-
-            if (getTgCfg().autoBackup) backupToTelegram(true);
         }
 
         function loadTransactionForEdit(idx) {
@@ -766,6 +847,7 @@
             localStorage.setItem('xls_txns', JSON.stringify(txns));
             if (editTxnIndex === idx) cancelEdit();
             loadData();
+            markLocalChanged();
             showToast('Entry deleted');
         }
 
@@ -783,6 +865,10 @@
             a.click();
         }
 
+        // Auto-sync when internet comes back
+        window.addEventListener('online', () => syncWithTelegram(false));
+        window.addEventListener('offline', () => setSyncPill('Offline'));
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -791,6 +877,7 @@
 
         loadTgSettings();
         loadData();
+        syncWithTelegram(false);
     </script>
 </body>
 </html>
