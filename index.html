@@ -150,7 +150,8 @@
     <div class="header">
         <h1 class="app-title"><span>₹</span> Ledger</h1>
         <div class="header-actions">
-            <button class="icon-btn tg" id="tgBackupBtn" onclick="backupToTelegram()">✈ Backup</button>
+            <button class="icon-btn tg" id="tgBackupBtn" onclick="backupToTelegram()">⬆ Backup</button>
+            <button class="icon-btn" id="tgRestoreBtn" onclick="restoreFromTelegram()">⬇ Restore</button>
             <button class="icon-btn" onclick="toggleTgPanel()">⚙ TG</button>
         </div>
     </div>
@@ -363,27 +364,94 @@
                 txns: getTxns()
             };
 
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const formData = new FormData();
-            formData.append('chat_id', cfg.chatId);
-            formData.append('document', blob, `ledger_backup_${todayISO()}.json`);
-            formData.append('caption', `Ledger Backup (${todayISO()})\nAccounts: ${payload.accounts.length} | Entries: ${payload.txns.length}`);
+            const jsonStr = JSON.stringify(payload);
 
             try {
-                const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendDocument`, {
+                // 1. Pin compact JSON for 1-tap restore on other devices (if under 4000 chars)
+                if (jsonStr.length <= 4000) {
+                    const msgRes = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ chat_id: cfg.chatId, text: jsonStr })
+                    });
+                    const msgData = await msgRes.json();
+                    if (msgData.ok) {
+                        await fetch(`https://api.telegram.org/bot${cfg.token}/pinChatMessage`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                chat_id: cfg.chatId,
+                                message_id: msgData.result.message_id,
+                                disable_notification: true
+                            })
+                        });
+                    }
+                }
+
+                // 2. Always send full .json file as archive
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const formData = new FormData();
+                formData.append('chat_id', cfg.chatId);
+                formData.append('document', blob, `ledger_backup_${todayISO()}.json`);
+                formData.append('caption', `Ledger Backup (${todayISO()})\nAccounts: ${payload.accounts.length} | Entries: ${payload.txns.length}`);
+
+                const docRes = await fetch(`https://api.telegram.org/bot${cfg.token}/sendDocument`, {
                     method: 'POST',
                     body: formData
                 });
-                const data = await res.json();
-                if (data.ok) {
-                    if (!silent) showToast('Backup sent to Telegram!');
+                const docData = await docRes.json();
+
+                if (docData.ok) {
+                    if (!silent) showToast(jsonStr.length <= 4000 ? 'Backed up & pinned!' : 'File backed up (too large to pin)');
                 } else if (!silent) {
-                    alert('Telegram error: ' + (data.description || 'Check Token/Chat ID'));
+                    alert('Telegram error: ' + (docData.description || 'Check Token/Chat ID'));
                 }
             } catch {
                 if (!silent) showToast('Backup failed (network error)');
             } finally {
-                if (!silent) btn.innerText = '✈ Backup';
+                if (!silent) btn.innerText = '⬆ Backup';
+            }
+        }
+
+        async function restoreFromTelegram() {
+            const cfg = getTgCfg();
+            if (!cfg.token || !cfg.chatId) {
+                document.getElementById('tgPanel').classList.add('active');
+                return showToast('Enter Bot Token & Chat ID first');
+            }
+            if (!navigator.onLine) return showToast('Offline — connect to restore');
+
+            const btn = document.getElementById('tgRestoreBtn');
+            btn.innerText = 'Syncing...';
+
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(cfg.chatId)}`);
+                const data = await res.json();
+
+                if (!data.ok) {
+                    return alert('Telegram error: ' + (data.description || 'Check Token/Chat ID'));
+                }
+
+                const pinnedText = data.result?.pinned_message?.text;
+                if (!pinnedText) {
+                    return alert('No pinned backup found. Tap "⬆ Backup" on your main device first (or download the .json file from Telegram and use Restore JSON).');
+                }
+
+                const parsed = JSON.parse(pinnedText);
+                if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.txns)) {
+                    return alert('Pinned message is not a valid ledger backup.');
+                }
+
+                if (!confirm(`Restore ${parsed.accounts.length} accounts and ${parsed.txns.length} entries from Telegram?`)) return;
+
+                localStorage.setItem('xls_accounts', JSON.stringify(parsed.accounts));
+                localStorage.setItem('xls_txns', JSON.stringify(parsed.txns));
+                loadData();
+                showToast('Restored from Telegram!');
+            } catch {
+                alert('Could not restore from Telegram. If your data is large, download the latest .json file from Telegram and use "Restore JSON".');
+            } finally {
+                btn.innerText = '⬇ Restore';
             }
         }
 
